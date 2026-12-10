@@ -8,7 +8,9 @@ REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 fail() { echo "FAIL: $1"; exit 1; }
 pass() { echo "PASS: $1"; }
 
-command -v gsd-tools >/dev/null 2>&1 || fail "gsd-tools 1.13.0 or later is required"
+. "$REPO_ROOT/hooks/gsd-tools.sh"
+STATUS=0; gsd_tools >/dev/null 2>&1 || STATUS=$?
+[ "$STATUS" -ne 127 ] || fail "gsd-tools 1.13.0 or later is required"
 
 SCRATCH="$(mktemp -d)"
 trap 'rm -rf "$SCRATCH" 2>/dev/null' EXIT
@@ -25,9 +27,9 @@ mkdir -p "$COPY" "$SCRATCH/project/.planning" "$SCRATCH/home1" "$SCRATCH/home2"
 printf '%s\n' '{}' > "$SCRATCH/project/.planning/config.json"
 git -C "$SCRATCH/project" init -q
 
-(cd "$SCRATCH/project" && GSD_HOME="$SCRATCH/home1" gsd-tools capability install "$COPY" --scope project --yes >/dev/null 2>&1) \
+(cd "$SCRATCH/project" && GSD_HOME="$SCRATCH/home1" gsd_tools capability install "$COPY" --scope project --yes >/dev/null 2>&1) \
   || fail "gsd-tools capability install of the repo copy failed"
-ROUTED="$(cd "$SCRATCH/project" && GSD_HOME="$SCRATCH/home1" gsd-tools loop render-hooks plan:pre --raw 2>/dev/null \
+ROUTED="$(cd "$SCRATCH/project" && GSD_HOME="$SCRATCH/home1" gsd_tools loop render-hooks plan:pre --raw 2>/dev/null \
   | jq -r '[.activeHooks[] | select(.capId == "ponytail") | .ref.agent // .into] | sort | join(",")')"
 [ "$ROUTED" = "checker,planner" ] || fail "plan:pre renders [$ROUTED] for ponytail, expected checker,planner"
 pass "repo-copy install routes planner and checker fragments at plan:pre"

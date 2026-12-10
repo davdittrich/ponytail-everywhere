@@ -1,9 +1,9 @@
 # ponytail capability — what actually reaches an agent
 
-This capability declares four `contributions[]` entries: two at `plan:pre` (`planner`, `checker`)
-and one each at `execute:wave:pre` (`executor`) and `execute:wave:post` (`verifier`). Only the
-planner entry reaches its agent. The checker entry has no dispatcher; the two execute entries have
-no landing site.
+This capability declares four `contributions[]` entries: two at `plan:pre` (`planner`, `checker`),
+one at `execute:wave:pre` (`executor`) and one at `execute:post` (`verifier`). The planner entry
+reaches its agent; the verifier entry does from gsd-core 1.23.0. The checker entry has no
+dispatcher and the executor entry has no landing site.
 
 **Point correction (discovered at install time, not by RESEARCH.md):** the third entry was
 originally authored at `verify:pre` with `into: "verifier"`. `capability install` rejected it:
@@ -12,7 +12,7 @@ gsd-core's generated Loop Host Contract (`bin/lib/loop-host-contract.cjs`) restr
 agent role is contractually valid solely within the `execute` step's points
 (`execute:pre`/`execute:wave:pre`/`execute:wave:post`/`execute:post`, agentRoles
 `["executor", "verifier"]`), never within the `verify` step's own points. The entry was relocated
-to `execute:wave:post` (post-wave, pairing naturally with `execute:wave:pre`'s pre-wave executor
+to `execute:wave:post`, and later to `execute:post` (below). The first move (post-wave, pairing naturally with `execute:wave:pre`'s pre-wave executor
 reminder) with `into: "verifier"` preserved, rather than keeping the point and changing `into` to
 `"orchestrator"` — the latter would satisfy validation but defeat D-05's role-matched intent, since
 the fragment's whole purpose is to speak to "the verifier," not a second generic orchestrator
@@ -22,8 +22,7 @@ violated.
 
 ## Functional today
 
-`plan:pre` → `into: "planner"` is the only `kind == "contribution"` injection loop with a landing
-site in shipped gsd-core workflow markdown — `plan-phase.md`, and, as of v1.13.0, `quick.md`
+`plan:pre` → `into: "planner"` has a landing site on every supported gsd-core — `plan-phase.md`, and, as of v1.13.0, `quick.md`
 Step 5. When `ponytail.enabled` resolves true, `fragments/planner-ladder.md` is read and injected
 verbatim into the `gsd-planner` subagent's own prompt, along with the resolved `ponytail.level`
 value via `configValues`.
@@ -50,45 +49,29 @@ one execution per distinct behavior. Findings require property and evidence, and
 explicitly non-binding so it cannot reduce product scope. Re-consent after this bundle change before
 relying on its project-scope contribution.
 
-## Declared but undelivered at the execute points
+## Reach at the execute points
 
-`execute:wave:pre` → `into: "executor"` and `execute:wave:post` → `into: "verifier"` are
-schema-valid, name roles the generated loop host contract publishes for those points, and are
-returned by `gsd_run loop render-hooks <point> --raw` in `activeHooks` exactly like the `plan:pre`
-entries.
+`execute:wave:pre` → `into: "executor"` and `execute:post` → `into: "verifier"` are schema-valid,
+and `gsd_run loop render-hooks <point> --raw` returns both in `activeHooks`.
 
-gsd-core 1.12.0 added generic contribution dispatch at both points — 1.11.0 had none — so the
-execute workflow now tells the orchestrator to inject every `kind == "contribution"` fragment per
-`references/loop-hook-dispatch.md`. That instruction is necessary, not sufficient. The plan workflow
-also carries an explicit landing site inside the planner subagent prompt that injects each
-`into == "planner"` fragment verbatim. The execute workflow carries no `into ==` selection anywhere:
-its executor `Agent(prompt=...)` template has no contribution block, and the one `gsd-verifier` spawn
-it does contain sits after the wave loop, not at `execute:wave:post`. The orchestrator is therefore told to inject
-both fragments for roles it has no site to inject them into, and neither target agent receives
-them.
+**Verifier: delivered from gsd-core 1.23.0.** `execute-phase/steps/verify-phase-goal.md` reads the
+`into === "verifier"` contributions at `execute:post` and appends them to the `gsd-verifier` prompt
+(open-gsd/gsd-core#5984). Older hosts read no verifier contribution, so the fragment reaches nothing
+there. The entry sat at `execute:wave:post` up to 0.10.0, where no host ever delivered it.
 
-Do not describe these two contributions as functional. `tests/test-execute-contributions.sh` pins
-this state and fails when it changes — including when it changes in Ponytail's favour. Re-verify
-reach and update this section and the README in whatever change makes it fail.
+**Executor: there is no executor landing site up to gsd-core 1.24.0.** The orchestrator is told to
+inject every `kind == "contribution"` fragment, but the executor `Agent(prompt=...)` template has no
+contribution block. Do not describe this contribution as functional. Keep it declared: it activates
+with no change here once a landing site exists.
 
-Keep both entries declared. They name roles the host contract publishes, they carry the
-role-tailored fragments D-05 asks for, and they activate with no change to this capability once a
-landing site exists — the same reason this repo's `beads` capability declares `steps[]` entries
-beyond its minimum functional set.
+`tests/test-execute-contributions.sh` pins both states and fails when either changes. Re-verify reach
+and update this section and the README in whatever change makes it fail.
 
-The two halves are not equally fixable. `executor` is dispatched a few steps after
-`execute:wave:pre`, so a landing site in that prompt is a real seam. No verifier agent is dispatched
-at `execute:wave:post` at all, which is the pattern open-gsd/gsd-core#4286 closed as wontfix: an
-admissible role at a point that never dispatches that agent is not reach. Expect the verifier half
-to need a different point, not a landing site.
+Upstream: open-gsd/gsd-core#4350, closed as superseded by #4740 (clarifies the role partition, adds
+no executor landing site).
 
-Upstream: open-gsd/gsd-core#4350, closed as superseded by #4740 (open-gsd/gsd-core, closed; clarifies the role partition, adds no landing site on 1.13.0). Related: open-gsd/gsd-core#3997 asks for the same landing
-site in external reviewer prompts, and asserts in its own body that Ponytail already reaches the
-executor and verifier roles — this section is the evidence that it does not.
-
-`engines.gsd` is `>=1.13.0`, raised in #5 for native Quick `plan:pre` dispatch — unrelated to these
-two undelivered execute entries, which gain nothing from that floor. Raise it again, separately,
-only when a landing site makes them functional.
+`engines.gsd` stays `>=1.13.0` (native Quick `plan:pre` dispatch). A floor of 1.23.0 would drop the
+planner reach on older hosts to gain nothing.
 
 `gsd_run loop render-hooks verify:pre --raw` returns zero `ponytail` entries, and always will under
 this design — `verify:pre`'s only legal `contribution.into` value is `"orchestrator"` (see the Point

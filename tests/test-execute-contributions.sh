@@ -18,21 +18,10 @@ trap 'rm -rf "$SCRATCH"' EXIT
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 pass() { printf 'PASS: %s\n' "$1"; }
 
-if command -v gsd-tools >/dev/null 2>&1; then
-  GSD_COMMAND="$(command -v gsd-tools)"
-  GSD_CJS=""
-  GSD_ENTRY="$GSD_COMMAND"
-elif [ -f "${GSD_TOOLS_CJS:-$HOME/.codex/gsd-core/bin/gsd-tools.cjs}" ]; then
-  GSD_COMMAND=""
-  GSD_CJS="${GSD_TOOLS_CJS:-$HOME/.codex/gsd-core/bin/gsd-tools.cjs}"
-  GSD_ENTRY="$GSD_CJS"
-else
-  fail "gsd-tools 1.13.0 or later is required"
-fi
-
-gsd_tools() {
-  if [ -n "$GSD_COMMAND" ]; then "$GSD_COMMAND" "$@"; else node "$GSD_CJS" "$@"; fi
-}
+. "$REPO_ROOT/hooks/gsd-tools.sh"
+STATUS=0; gsd_tools >/dev/null 2>&1 || STATUS=$?
+[ "$STATUS" -ne 127 ] || fail "gsd-tools 1.13.0 or later is required"
+GSD_ENTRY="${_GSD_TOOLS_ARGS[1]:-$(command -v gsd-tools)}"
 
 # `readlink -f` is GNU; this suite already assumes GNU coreutils, and CI runs ubuntu-latest.
 # Both shipped layouts put workflows next to bin/ under one gsd-core root:
@@ -62,7 +51,7 @@ assert_static_contract() {
 }
 
 assert_static_contract execute:wave:pre executor fragments/executor-ladder.md
-assert_static_contract execute:wave:post verifier fragments/verifier-ladder.md
+assert_static_contract execute:post verifier fragments/verifier-ladder.md
 pass "execute-point contributions declare one role-tailored fragment each"
 
 # --- claim 1: real resolver ------------------------------------------------------
@@ -104,13 +93,13 @@ assert_enabled_fragment() {
 for level in lite full ultra; do
   write_config true "$level"
   assert_enabled_fragment execute:wave:pre executor fragments/executor-ladder.md "$level"
-  assert_enabled_fragment execute:wave:post verifier fragments/verifier-ladder.md "$level"
+  assert_enabled_fragment execute:post verifier fragments/verifier-ladder.md "$level"
 done
 pass "real registry exposes one byte-identical execute fragment per point for every public level"
 
 write_config false full
 [ "$(count_hooks execute:wave:pre executor)" = 0 ] || fail "disabled Ponytail exposed an executor contribution"
-[ "$(count_hooks execute:wave:post verifier)" = 0 ] || fail "disabled Ponytail exposed a verifier contribution"
+[ "$(count_hooks execute:post verifier)" = 0 ] || fail "disabled Ponytail exposed a verifier contribution"
 pass "disabled Ponytail is silent at both execute points"
 
 # --- claim 2: host reach ---------------------------------------------------------
@@ -128,8 +117,7 @@ assert_dispatch_at() {
     || fail "host execute workflow does not dispatch contributions at $1; gsd-core 1.13.0 or later is required"
 }
 assert_dispatch_at execute:wave:pre
-assert_dispatch_at execute:wave:post
-pass "host dispatches contributions at execute:wave:pre and execute:wave:post"
+pass "host dispatches contributions at execute:wave:pre"
 
 # The execute workflow delegates to step files, so probe the whole tree, not the entry file.
 EXECUTE_TREE=("$EXECUTE_WORKFLOW" "$WORKFLOWS/execute-plan.md" "$WORKFLOWS/execute-phase")
@@ -146,25 +134,36 @@ grep -Eq "$ROLE_SELECT" "$PLAN_WORKFLOW" \
   || fail "landing-site probe matched no role selection in the plan workflow; upstream reworded it and this probe is now blind"
 pass "landing-site probe detects the planner landing site"
 
-HIT="$(grep -Ern "$ROLE_SELECT" "${EXECUTE_TREE[@]}" || true)"
+HIT="$(grep -Ern 'into[[:space:]]*===?[[:space:]]*(["'"'"']executor|\$)' "${EXECUTE_TREE[@]}" || true)"
 [ -z "$HIT" ] \
   || fail "execute workflow tree now selects a contribution role: $HIT — re-verify reach, then update NOTES.md and README.md in the same change"
 
-# Second, syntax-independent predicate: any landing site must consume the wave hook envelope.
-# Today each variable is referenced only where it is assigned (and, for wave:post, read).
-for pair in "WAVE_PRE_HOOKS_JSON 1" "WAVE_POST_HOOKS_JSON 2"; do
-  set -- $pair
-  [ "$(grep -Fc "$1" "$EXECUTE_WORKFLOW")" = "$2" ] \
-    || fail "$1 reference count in the execute workflow changed — a landing site may now consume it; re-verify reach, then update NOTES.md and README.md in the same change"
-done
-pass "no executor or verifier landing site: both execute contributions remain undelivered"
+# Second, syntax-independent predicate: an executor landing site must consume the wave:pre envelope,
+# which today is referenced only where it is assigned.
+[ "$(grep -Fc WAVE_PRE_HOOKS_JSON "$EXECUTE_WORKFLOW")" = 1 ] \
+  || fail "WAVE_PRE_HOOKS_JSON reference count changed — an executor landing site may consume it; re-verify reach, then update NOTES.md and README.md in the same change"
+pass "no executor landing site: the executor contribution remains undelivered"
+
+# The verifier landing site (gsd-core >= 1.23.0, #5984) reads execute:post only.
+VERIFY_STEP="$WORKFLOWS/execute-phase/steps/verify-phase-goal.md"
+# An installed tree carries VERSION; the npm package carries package.json one level up.
+VERSION="$(cat "$GSD_ROOT/VERSION" 2>/dev/null || jq -er .version "$GSD_ROOT/../package.json")" \
+  || fail "no gsd-core version under $GSD_ROOT"
+IFS=. read -r MAJOR MINOR _ <<<"$VERSION"
+if [ "$MAJOR" -gt 1 ] || [ "$MINOR" -ge 23 ]; then
+  grep -Fq 'x.into==="verifier"' "$VERIFY_STEP" && grep -Fq 'render-hooks execute:post --raw' "$VERIFY_STEP" \
+    || fail "verifier landing site at execute:post is gone or reworded; re-verify reach"
+  pass "verifier landing site reads the execute:post contribution"
+else
+  pass "host predates the verifier landing site (gsd-core < 1.23.0)"
+fi
 
 # --- documentation must match the evidence ---------------------------------------
 
 NOTES="$CAPABILITY_SOURCE/NOTES.md"
-for text in 'neither target agent' 'open-gsd/gsd-core#4350' 'superseded by #4740'; do
-  grep -Fq "$text" "$NOTES" || fail "NOTES omits undelivered-reach contract: $text"
-  grep -Fq "$text" "$REPO_ROOT/README.md" || fail "README omits undelivered-reach contract: $text"
+for text in 'no executor landing site' 'gsd-core 1.23.0' 'open-gsd/gsd-core#4350' 'superseded by #4740'; do
+  grep -Fq "$text" "$NOTES" || fail "NOTES omits reach contract: $text"
+  grep -Fq "$text" "$REPO_ROOT/README.md" || fail "README omits reach contract: $text"
 done
 ! grep -Fq 'Tracked upstream as open-gsd/gsd-core#4350' "$NOTES" "$REPO_ROOT/README.md" \
   || fail "docs still call closed #4350 tracked upstream"

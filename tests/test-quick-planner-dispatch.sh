@@ -17,26 +17,10 @@ trap 'rm -rf "$SCRATCH"' EXIT
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 pass() { printf 'PASS: %s\n' "$1"; }
 
-if command -v gsd-tools >/dev/null 2>&1; then
-  GSD_COMMAND="$(command -v gsd-tools)"
-  GSD_CJS=""
-  GSD_ENTRY="$GSD_COMMAND"
-elif [ -f "${GSD_TOOLS_CJS:-$HOME/.codex/gsd-core/bin/gsd-tools.cjs}" ]; then
-  GSD_COMMAND=""
-  GSD_CJS="${GSD_TOOLS_CJS:-$HOME/.codex/gsd-core/bin/gsd-tools.cjs}"
-  GSD_ENTRY="$GSD_CJS"
-elif [ -f "${CLAUDE_CONFIG_DIR:-$HOME/.claude}/gsd-core/bin/gsd-tools.cjs" ]; then
-  # Matches hooks/gsd-tools.sh's own runtime resolution order.
-  GSD_COMMAND=""
-  GSD_CJS="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/gsd-core/bin/gsd-tools.cjs"
-  GSD_ENTRY="$GSD_CJS"
-else
-  fail "gsd-tools 1.13.0 or later is required"
-fi
-
-gsd_tools() {
-  if [ -n "$GSD_COMMAND" ]; then "$GSD_COMMAND" "$@"; else node "$GSD_CJS" "$@"; fi
-}
+. "$REPO_ROOT/hooks/gsd-tools.sh"
+STATUS=0; gsd_tools >/dev/null 2>&1 || STATUS=$?
+[ "$STATUS" -ne 127 ] || fail "gsd-tools 1.13.0 or later is required"
+GSD_ENTRY="${_GSD_TOOLS_ARGS[1]:-$(command -v gsd-tools)}"
 
 GSD_ROOT="$(dirname "$(dirname "$(readlink -f "$GSD_ENTRY")")")"
 WORKFLOWS="$GSD_ROOT/workflows"

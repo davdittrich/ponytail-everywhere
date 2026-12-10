@@ -12,19 +12,9 @@ trap 'rm -rf "$SCRATCH"' EXIT
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 pass() { printf 'PASS: %s\n' "$1"; }
 
-if command -v gsd-tools >/dev/null 2>&1; then
-  GSD_COMMAND="$(command -v gsd-tools)"
-  GSD_CJS=""
-elif [ -n "${GSD_TOOLS_CJS:-}" ] && [ -f "$GSD_TOOLS_CJS" ]; then
-  GSD_COMMAND=""
-  GSD_CJS="$GSD_TOOLS_CJS"
-else
-  fail "gsd-tools 1.13.0 or later is required (or set GSD_TOOLS_CJS)"
-fi
-
-gsd_tools() {
-  if [ -n "$GSD_COMMAND" ]; then "$GSD_COMMAND" "$@"; else node "$GSD_CJS" "$@"; fi
-}
+. "$REPO_ROOT/hooks/gsd-tools.sh"
+STATUS=0; gsd_tools >/dev/null 2>&1 || STATUS=$?
+[ "$STATUS" -ne 127 ] || fail "gsd-tools 1.13.0 or later is required"
 
 [ -f "$FRAGMENT" ] || fail "checker proportionality fragment missing"
 

@@ -7,11 +7,10 @@ Lazy-ladder discipline and proportionality checks across gsd's plan/execute/veri
 `ponytail-everywhere` is a [gsd-core](https://github.com/open-gsd/gsd-core) capability — an
 installable overlay, not a fork — that injects advisory lazy-ladder discipline (YAGNI, reuse
 before writing, stdlib/native before dependencies, shortest working diff) into the planner at
-`plan:pre`. It declares the same discipline for the executor at `execute:wave:pre` and the verifier
-at `execute:wave:post`, but those two fragments reach neither target agent on gsd-core 1.13.0: the
-execute workflow dispatches contributions without a landing site for either role, so the
-orchestrator has nowhere to route them (open-gsd/gsd-core#4350, closed as superseded by #4740, which
-clarifies the role partition and adds no landing site on 1.13.0). It also prints the same ladder banner on
+`plan:pre`, and into the verifier at `execute:post` on gsd-core 1.23.0 or later (older hosts read no
+verifier contribution). It also declares the discipline for the executor at `execute:wave:pre`, but
+gsd-core up to 1.24.0 has no executor landing site, so that fragment does not reach the executor
+(open-gsd/gsd-core#4350, closed as superseded by #4740). It also prints the same ladder banner on
 Claude Code's `SessionStart` and on
 `gsd-planner`/`gsd-executor`/`gsd-code-reviewer`/`gsd-verifier` subagent start, so the discipline
 reminder reaches a session whether or not a gsd phase is currently running.
@@ -23,8 +22,9 @@ option, `full` climbs the ladder, `ultra` also questions the request.
 The executor receives the full upstream write-time rule set at every level: the
 lazy-senior-developer stance, a user-breakage check, no unrequested abstraction or
 "for later" code, deletion over addition, comments only for the why, edge-case-correct choice
-between equal options, and one small test for non-trivial logic (none for trivial changes). All
-roles' floors also keep the calibration real hardware needs.
+between equal options, and one small test for non-trivial logic (none for trivial changes). It also
+never skips or weakens a test to pass, and reproduces a bug in a failing test first where feasible.
+All roles' floors also keep the calibration real hardware needs.
 
 ### With upstream ponytail
 
@@ -43,7 +43,7 @@ accepted as a passing result. Format, style, and quality failures are non-blocki
 continuation preserves artifact integrity and all external contracts.
 
 - When evidenced, required findings: unhandled edge cases, ignored return values, swallowed errors, invalid boundary
-  inputs, lazy structure, and plan-transcription code.
+  inputs, lazy structure, plan-transcription code, and tests skipped or weakened to pass.
 - Suggestions: evidence-backed performance, testing, intent, and minor-style concerns, unless an
   independent non-waivable condition applies.
 - Non-waivable blockers: security, trust-boundary, data-loss, race, accessibility, source/document divergence,
@@ -52,11 +52,10 @@ continuation preserves artifact integrity and all external contracts.
 Severity mapping to upstream `/ponytail-review`: blockers and required findings are *Must fix*,
 suggestions are *Should fix*, minor-style concerns are *Nice to have*.
 
-Runtime-neutral collaborator reach is blocked upstream, not here: gsd-core dispatches the
-`execute:wave:pre` and `execute:wave:post` contributions but offers no landing site for the
-`executor` or `verifier` role, so the `SubagentStart` hooks above remain the only execute-time and
-verify-time delivery. Upstream: open-gsd/gsd-core#4350, closed as superseded by #4740; the evidence and its
-regression test are in
+Runtime-neutral reach is partial. gsd-core 1.23.0 or later delivers the verifier fragment at
+`execute:post`. There is no executor landing site, so the `SubagentStart` hooks above remain the only
+execute-time delivery. Upstream: open-gsd/gsd-core#4350, closed as superseded by #4740; the evidence
+and its regression test are in
 [issue #3](https://github.com/davdittrich/ponytail-everywhere/issues/3).
 
 ## Pre-expansion proportionality
@@ -156,7 +155,7 @@ Either way, projects running gsd-core `<1.13.0` must upgrade gsd-core first.
 `engines.gsd` is enforced at install time: on an incompatible host, capability
 install fails outright, invalidating the consent record and deactivating
 **every** `capability.json` contribution — the planner ladder at `plan:pre`,
-the declarative checker fragment, and the undelivered execute-point
+the declarative checker fragment, and the execute-point
 declarations — not only Quick-mode planner delivery, until gsd-core is
 upgraded. The `SessionStart`/`SubagentStart` ladder banners are unaffected:
 they read `ponytail.enabled`/`ponytail.level` directly from project config

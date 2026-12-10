@@ -90,7 +90,7 @@
       "onError": "skip"
     },
     {
-      "point": "execute:wave:post",
+      "point": "execute:post",
       "into": "verifier",
       "produces": [],
       "consumes": [],
