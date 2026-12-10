@@ -10,7 +10,7 @@ before writing, stdlib/native before dependencies, shortest working diff) into t
 `plan:pre`, and into the verifier at `execute:post` on gsd-core 1.23.0 or later (older hosts read no
 verifier contribution). It also declares the discipline for the executor at `execute:wave:pre`, but
 gsd-core up to 1.24.0 has no executor landing site, so that fragment does not reach the executor
-(open-gsd/gsd-core#4350, closed as superseded by #4740). It also prints the same ladder banner on
+(open-gsd/gsd-core#7143, open; the earlier #4350 closed as superseded by #4740). It also prints the same ladder banner on
 Claude Code's `SessionStart` and on
 `gsd-planner`/`gsd-executor`/`gsd-code-reviewer`/`gsd-verifier` subagent start, so the discipline
 reminder reaches a session whether or not a gsd phase is currently running.
@@ -54,7 +54,7 @@ suggestions are *Should fix*, minor-style concerns are *Nice to have*.
 
 Runtime-neutral reach is partial. gsd-core 1.23.0 or later delivers the verifier fragment at
 `execute:post`. There is no executor landing site, so the `SubagentStart` hooks above remain the only
-execute-time delivery. Upstream: open-gsd/gsd-core#4350, closed as superseded by #4740; the evidence
+execute-time delivery. Upstream: open-gsd/gsd-core#7143 (open), after open-gsd/gsd-core#4350 closed as superseded by #4740; the evidence
 and its regression test are in
 [issue #3](https://github.com/davdittrich/ponytail-everywhere/issues/3).
 

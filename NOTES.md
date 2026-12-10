@@ -67,8 +67,8 @@ with no change here once a landing site exists.
 `tests/test-execute-contributions.sh` pins both states and fails when either changes. Re-verify reach
 and update this section and the README in whatever change makes it fail.
 
-Upstream: open-gsd/gsd-core#4350, closed as superseded by #4740 (clarifies the role partition, adds
-no executor landing site).
+Upstream: open-gsd/gsd-core#7143 (open). The earlier open-gsd/gsd-core#4350 closed as superseded by #4740, which
+clarifies the role partition and adds no executor landing site.
 
 `engines.gsd` stays `>=1.13.0` (native Quick `plan:pre` dispatch). A floor of 1.23.0 would drop the
 planner reach on older hosts to gain nothing.
