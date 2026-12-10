@@ -103,7 +103,7 @@ run_and_cleanup
 echo "$OUT" | grep -q 'flag unrequested abstractions' || fail "case7: verifier framing line missing"
 echo "$OUT" | grep -q 'malformed or missing collaborator output' || fail "case7: malformed collaborator output contract missing"
 echo "$OUT" | grep -q 'safe continuation preserves artifact integrity and all external contracts' || fail "case7: conditional non-blocking contract missing"
-echo "$OUT" | grep -q 'When evidenced, required findings: unhandled edge cases, ignored return values, swallowed errors, invalid boundary inputs, lazy structure, and plan-transcription code' || fail "case7: evidenced required finding classes missing"
+echo "$OUT" | grep -q 'When evidenced, required findings: unhandled edge cases, ignored return values, swallowed errors, invalid boundary inputs, lazy structure, plan-transcription code, and tests skipped or weakened to pass' || fail "case7: evidenced required finding classes missing"
 echo "$OUT" | grep -q 'Suggestions: evidence-backed performance, testing, intent, and minor-style concerns' || fail "case7: suggestion classes missing"
 echo "$OUT" | grep -q 'Non-waivable blockers: security, trust-boundary, data-loss, race, accessibility, source/document divergence, constructor-divergence, ASVS, and TDD' || fail "case7: non-waivable blocker classes missing"
 pass "case7: ROLE=verifier framing"
@@ -254,6 +254,7 @@ done
 grep -Fq 'shortcut: <limit>, <when to upgrade>' "$FRAG/executor-ladder.md" || fail "case16: executor fragment missing shortcut rule"
 grep -Fq 'zero gates' "$FRAG/verifier-ladder.md" && fail "case16: verifier fragment still says zero gates"
 grep -Fq 'keep their severity' "$FRAG/verifier-ladder.md" || fail "case16: verifier fragment does not defer collaborator blockers"
+grep -Fq 'tests skipped or weakened to pass' "$FRAG/verifier-ladder.md" || fail "case16: verifier fragment missing test-integrity finding"
 grep -rEq 'Never simplify|/home/dd' "$FRAG" "$REPO_ROOT/tests" "$REPO_ROOT/hooks" --exclude=test-session-start.sh && fail "case16: stale wording or hardcoded home path remains"
 pass "case16: fragments match banner rules"
 
@@ -267,13 +268,15 @@ done
 pass "case17: HOME and CLAUDE_CONFIG_DIR unset, no abort with or without CLAUDE_PROJECT_DIR"
 
 # --- Case 18: executor parity with upstream ponytail write-time rules (gh-13) ---
-EXEC_ONLY=('Deletion beats addition' 'Comment only the why' 'Trivial changes need none')
+EXEC_ONLY=('Deletion beats addition' 'Comment only the why' 'Trivial changes need none' 'Never skip or weaken a test' 'reproduce it in a failing test')
 EXEC_ALL=('lazy senior developer' 'the best code is the code never written' 'lazy about the solution' '"for later" code' 'existing structure'
   'Extra features are not scope' 'Shortest working diff' 'Deletion beats addition' 'needs decoding is not short' 'Comment only the why'
   'correct on edge cases' 'shortcut: <limit>, <when to upgrade>' 'assert-based self-check' 'Trivial changes need none' 'grep every caller'
-  'End the reply' 'data it would destroy or expose' 'the calibration real hardware needs' 'Moved or merged code keeps')
-# Executor ultra text was 235 words on main (6774ace); the gh-13 write-time rules add 125; cap = 235 + 125 + 3.
-EXEC_WORD_CAP=$((235 + 125 + 3))
+  'End the reply' 'data it would destroy or expose' 'the calibration real hardware needs' 'Moved or merged code keeps'
+  'Never skip or weaken a test' 'only for requested behaviour changes' 'reproduce it in a failing test')
+# Executor ultra text was 235 words on main (6774ace); the gh-13 write-time rules add 125; the test-integrity
+# and red-first rules add 25 (ponytail-everywhere-fix-5ab); cap = 235 + 125 + 25 + 3.
+EXEC_WORD_CAP=$((235 + 125 + 25 + 3))
 for L in lite full ultra; do
   mk_scratch "{\"ponytail\": {\"enabled\": true, \"level\": \"$L\"}}"
   OUT="$(ctx "$(CLAUDE_PLUGIN_ROOT="$PLUGIN_DIR" bash "$SCRIPT" executor)")"
