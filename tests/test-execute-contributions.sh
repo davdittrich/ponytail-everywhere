@@ -139,17 +139,9 @@ pass "no executor landing site: the executor contribution remains undelivered"
 
 # The verifier landing site (gsd-core >= 1.23.0, #5984) reads execute:post only.
 VERIFY_STEP="$WORKFLOWS/execute-phase/steps/verify-phase-goal.md"
-# An installed tree carries VERSION; the npm package carries package.json one level up.
-VERSION="$(cat "$GSD_ROOT/VERSION" 2>/dev/null || jq -er .version "$GSD_ROOT/../package.json")" \
-  || fail "no gsd-core version under $GSD_ROOT"
-IFS=. read -r MAJOR MINOR _ <<<"$VERSION"
-if [ "$MAJOR" -gt 1 ] || [ "$MINOR" -ge 23 ]; then
-  grep -Fq 'x.into==="verifier"' "$VERIFY_STEP" && grep -q 'render-hooks execute:post .*--raw' "$VERIFY_STEP" \
-    || fail "verifier landing site at execute:post is gone or reworded; re-verify reach"
-  pass "verifier landing site reads the execute:post contribution"
-else
-  pass "host predates the verifier landing site (gsd-core < 1.23.0)"
-fi
+grep -Fq 'x.into==="verifier"' "$VERIFY_STEP" && grep -q 'render-hooks execute:post .*--raw' "$VERIFY_STEP" \
+  || fail "verifier landing site at execute:post is gone or reworded; re-verify reach"
+pass "verifier landing site reads the execute:post contribution"
 
 # --- documentation must match the evidence ---------------------------------------
 
@@ -163,8 +155,10 @@ done
 grep -Fq 'test-execute-contributions.sh' "$REPO_ROOT/.github/workflows/ci.yml" \
   || fail "CI does not run the execute-point reach test"
 CI="$REPO_ROOT/.github/workflows/ci.yml"
-grep -Eq "gsd: \['1\.(1[3-9]|[2-9][0-9]+)\.[0-9]+', 'latest'\]" "$CI" \
-  || fail "CI matrix lacks a supported gsd-core floor plus a latest canary"
+FLOOR="$(jq -er '.engines.gsd | ltrimstr(">=")' "$MANIFEST")"
+# Anchored to the matrix key, so a comment cannot satisfy it.
+grep -Eq "^[[:space:]]+gsd: \['${FLOOR//./\\.}', 'latest'\]$" "$CI" \
+  || fail "CI matrix lacks the manifest's gsd-core floor $FLOOR plus a latest canary"
 grep -Fq "@opengsd/gsd-core@\${{ matrix.gsd }}" "$CI" || fail "CI does not install the matrix gsd-core"
 grep -Fq "continue-on-error: \${{ matrix.gsd == 'latest' }}" "$CI" || fail "CI latest canary can block merges"
 grep -Fq 'permissions:' "$CI" && grep -Fq 'timeout-minutes:' "$CI" || fail "CI lacks least-privilege permissions or a job timeout"
