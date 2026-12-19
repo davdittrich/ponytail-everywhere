@@ -5,10 +5,15 @@ gsd_tools() {
     # untrusted code and must not run on SessionStart or command expansion.
     if command -v gsd-tools >/dev/null 2>&1; then
       _GSD_TOOLS_ARGS=(gsd-tools)
-    elif [ -f "${CLAUDE_CONFIG_DIR:-${HOME:-}/.claude}/gsd-core/bin/gsd-tools.cjs" ]; then
-      _GSD_TOOLS_ARGS=(node "${CLAUDE_CONFIG_DIR:-${HOME:-}/.claude}/gsd-core/bin/gsd-tools.cjs")
     else
       _GSD_TOOLS_ARGS=()
+      local _gsd_home
+      # Runtime homes, as in gsd-core's workflow preamble.
+      for _gsd_home in "${CLAUDE_CONFIG_DIR:-${HOME:-}/.claude}" "${CODEX_HOME:-${HOME:-}/.codex}"; do
+        [ -f "$_gsd_home/gsd-core/bin/gsd-tools.cjs" ] || continue
+        _GSD_TOOLS_ARGS=(node "$_gsd_home/gsd-core/bin/gsd-tools.cjs")
+        break
+      done
     fi
   fi
   [ "${#_GSD_TOOLS_ARGS[@]}" -gt 0 ] || return 127

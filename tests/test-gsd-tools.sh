@@ -70,6 +70,21 @@ else
   fail "case c: expected PATH gsd-tools output 'spy', got '$OUT'"
 fi
 
+# --- Case d: a Codex-only gsd-core install resolves, from CODEX_HOME and from its ~/.codex default ---
+mkdir -p "$WORK/bin-d" "$WORK/codex/gsd-core/bin" "$WORK/home-d/.codex/gsd-core/bin"
+for t in bash node; do ln -s "$(command -v "$t")" "$WORK/bin-d/$t"; done
+for d in "$WORK/codex" "$WORK/home-d/.codex"; do
+  echo 'console.log("codex")' > "$d/gsd-core/bin/gsd-tools.cjs"
+done
+for env_arg in "CODEX_HOME=$WORK/codex" "HOME=$WORK/home-d"; do
+  OUT="$(cd "$WORK/cwd" && env -i PATH="$WORK/bin-d" "$env_arg" bash -c 'set -u; . "$1"; gsd_tools --version' x "$GSD_TOOLS_SH" 2>&1)"
+  if [ "$OUT" = "codex" ]; then
+    pass "case d: ${env_arg%%=*} -> Codex install used"
+  else
+    fail "case d: ${env_arg%%=*}: expected 'codex', got '$OUT'"
+  fi
+done
+
 if [ "$FAILED" -eq 0 ]; then
   echo "ALL PASS"
 fi
