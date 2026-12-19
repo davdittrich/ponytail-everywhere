@@ -148,6 +148,8 @@ done < "$REVIEW_FRAGMENT"
 install_project reviewer-off false warn
 RAW="$(GSD_HOME="$GSD_HOME_DIR" gsd_tools loop render-hooks review:pre --raw --cwd "$PROJECT")"
 [ "$(count_reviewer "$RAW")" = 0 ] || fail "disabled Ponytail exposed a reviewer contribution"
+run_review_block
+[ ! -s "$PROMPT" ] || fail "disabled Ponytail wrote to the review prompt"
 pass "review_pre_reviewer_fragment_once: one reviewer block in the review prompt, none when disabled"
 
 mkdir -p "$PROJECT/.planning/workstreams/w1"
