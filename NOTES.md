@@ -72,8 +72,7 @@ clarifies the role partition and adds no executor landing site.
 
 `engines.gsd` is `>=1.25.0`, set by the reviewer entry: `review.md` appends `into: "reviewer"`
 fragments to the one prompt file every external lane reads (open-gsd/gsd-core#3997), and 1.25.0 is the
-first release that renders `review:pre` for the active workstream. It reads only `fragment.inline`, so
-the entry has no `configValues`. The fragment counts toward each lane's prompt cap: keep it short.
+first release that renders `review:pre` for the active workstream.
 
 `gsd_run loop render-hooks verify:pre --raw` returns zero `ponytail` entries, and always will under
 this design — `verify:pre`'s only legal `contribution.into` value is `"orchestrator"` (see the Point

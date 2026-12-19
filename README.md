@@ -54,7 +54,7 @@ suggestions are *Should fix*, minor-style concerns are *Nice to have*.
 
 Runtime-neutral reach is partial. gsd-core 1.23.0 or later delivers the verifier fragment at
 `execute:post`. There is no executor landing site, so the `SubagentStart` hooks above remain the only
-execute-time delivery. Upstream: open-gsd/gsd-core#7143 (open), after open-gsd/gsd-core#4350 closed as superseded by #4740; the evidence
+execute-time delivery. gsd-core 1.25.0 or later delivers the reviewer fragment at `review:pre`. Upstream: open-gsd/gsd-core#7143 (open), after open-gsd/gsd-core#4350 closed as superseded by #4740; the evidence
 and its regression test are in
 [issue #3](https://github.com/davdittrich/ponytail-everywhere/issues/3).
 
