@@ -152,12 +152,12 @@ entry in its existing order.
   to refresh the stale pre-0.7.0 consent hash and pick up the new floor.
 
 Either way, projects running gsd-core `<1.25.0` must upgrade gsd-core first.
-`engines.gsd` is enforced at install time: on an incompatible host, capability
-install fails outright, invalidating the consent record and deactivating
-**every** `capability.json` contribution — the planner ladder at `plan:pre`,
-the declarative checker fragment, the reviewer fragment at `review:pre`, and the
-execute-point declarations — not only Quick-mode planner delivery, until gsd-core is
-upgraded. The `SessionStart`/`SubagentStart` ladder banners are unaffected:
+`engines.gsd` is checked at install time. On a host older than 1.25.0, gsd-core
+refuses the install or upgrade before it updates the ledger: an installed earlier
+bundle and its consent stay intact (a staging copy may still be written). Whether
+that bundle's contributions are active still depends on the load-time checks, such
+as its own `engines.gsd` range and the consent hash. A project with no earlier
+bundle gets none. The `SessionStart`/`SubagentStart` ladder banners are unaffected:
 they read `ponytail.enabled`/`ponytail.level` directly from project config
 and do not depend on capability install succeeding. The capability no longer
 declares a fallback delivery path for pre-1.25.0 hosts. The floor is 1.25.0 because earlier hosts
