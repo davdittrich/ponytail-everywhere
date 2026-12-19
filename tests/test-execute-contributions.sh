@@ -20,7 +20,7 @@ pass() { printf 'PASS: %s\n' "$1"; }
 
 . "$REPO_ROOT/hooks/gsd-tools.sh"
 STATUS=0; gsd_tools >/dev/null 2>&1 || STATUS=$?
-[ "$STATUS" -ne 127 ] || fail "gsd-tools 1.13.0 or later is required"
+[ "$STATUS" -ne 127 ] || fail "gsd-tools 1.25.0 or later is required"
 GSD_ENTRY="${_GSD_TOOLS_ARGS[1]:-$(command -v gsd-tools)}"
 
 # `readlink -f` is GNU; this suite already assumes GNU coreutils, and CI runs ubuntu-latest.
@@ -109,12 +109,12 @@ DISPATCH='inject every `kind == "contribution"` fragment'
 # Anchored, not a bare count: each wave point's own hook envelope must be followed by the
 # dispatch instruction, so two dispatch lines placed at other points cannot satisfy this.
 assert_dispatch_at() {
-  awk -v anchor="render-hooks $1 --raw" -v needle="$DISPATCH" '
-    index($0, anchor) { at = NR }
+  awk -v anchor="render-hooks $1 " -v needle="$DISPATCH" '
+    index($0, anchor) && /--raw/ { at = NR }
     at && NR > at && NR <= at + 12 && index($0, needle) { found = 1 }
     END { exit(found ? 0 : 1) }
   ' "$EXECUTE_WORKFLOW" \
-    || fail "host execute workflow does not dispatch contributions at $1; gsd-core 1.13.0 or later is required"
+    || fail "host execute workflow does not dispatch contributions at $1; gsd-core 1.25.0 or later is required"
 }
 assert_dispatch_at execute:wave:pre
 pass "host dispatches contributions at execute:wave:pre"
@@ -151,7 +151,7 @@ VERSION="$(cat "$GSD_ROOT/VERSION" 2>/dev/null || jq -er .version "$GSD_ROOT/../
   || fail "no gsd-core version under $GSD_ROOT"
 IFS=. read -r MAJOR MINOR _ <<<"$VERSION"
 if [ "$MAJOR" -gt 1 ] || [ "$MINOR" -ge 23 ]; then
-  grep -Fq 'x.into==="verifier"' "$VERIFY_STEP" && grep -Fq 'render-hooks execute:post --raw' "$VERIFY_STEP" \
+  grep -Fq 'x.into==="verifier"' "$VERIFY_STEP" && grep -q 'render-hooks execute:post .*--raw' "$VERIFY_STEP" \
     || fail "verifier landing site at execute:post is gone or reworded; re-verify reach"
   pass "verifier landing site reads the execute:post contribution"
 else

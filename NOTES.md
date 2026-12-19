@@ -1,8 +1,8 @@
 # ponytail capability — what actually reaches an agent
 
-This capability declares four `contributions[]` entries: two at `plan:pre` (`planner`, `checker`),
-one at `execute:wave:pre` (`executor`) and one at `execute:post` (`verifier`). The planner entry
-reaches its agent; the verifier entry does from gsd-core 1.23.0. The checker entry has no
+This capability declares five `contributions[]` entries: two at `plan:pre` (`planner`, `checker`),
+one at `execute:wave:pre` (`executor`), one at `execute:post` (`verifier`) and one at `review:pre`
+(`reviewer`). The planner, verifier and reviewer entries reach their agents. The checker entry has no
 dispatcher and the executor entry has no landing site.
 
 **Point correction (discovered at install time, not by RESEARCH.md):** the third entry was
@@ -33,7 +33,7 @@ Step 5 reads `render-hooks plan:pre --raw` and injects each active
 `into == "planner"` fragment verbatim into the Quick planner prompt, applying
 equally to standard, validate, and full Quick modes. The interim
 project-scoped `skills/quick-planner` bridge (#2) was removed in #5 once this
-landed; `engines.gsd` now gates on `>=1.13.0` accordingly.
+landed; `engines.gsd` gated on `>=1.13.0` for it.
 
 Both standard and Quick planner delivery use the same current-evidence rule: historical context may guide discovery but cannot authorize concrete mutable targets without a current task-relevant observation. Explicit user-fixed and immutable scope stays concrete; unobserved mutable scope stays conditional and observes first; drift-prone plan-time evidence uses one concrete read-only task-local `<precondition>` immediately before mutation. Facts produced by the task and ordering already expressed by `depends_on` do not gain redundant preconditions.
 
@@ -59,7 +59,7 @@ and `gsd_run loop render-hooks <point> --raw` returns both in `activeHooks`.
 (open-gsd/gsd-core#5984). Older hosts read no verifier contribution, so the fragment reaches nothing
 there. The entry sat at `execute:wave:post` up to 0.10.0, where no host ever delivered it.
 
-**Executor: there is no executor landing site up to gsd-core 1.24.0.** The orchestrator is told to
+**Executor: there is no executor landing site up to gsd-core 1.25.0.** The orchestrator is told to
 inject every `kind == "contribution"` fragment, but the executor `Agent(prompt=...)` template has no
 contribution block. Do not describe this contribution as functional. Keep it declared: it activates
 with no change here once a landing site exists.
@@ -70,8 +70,10 @@ and update this section and the README in whatever change makes it fail.
 Upstream: open-gsd/gsd-core#7143 (open). The earlier open-gsd/gsd-core#4350 closed as superseded by #4740, which
 clarifies the role partition and adds no executor landing site.
 
-`engines.gsd` stays `>=1.13.0` (native Quick `plan:pre` dispatch). A floor of 1.23.0 would drop the
-planner reach on older hosts to gain nothing.
+`engines.gsd` is `>=1.25.0`, set by the reviewer entry: `review.md` appends `into: "reviewer"`
+fragments to the one prompt file every external lane reads (open-gsd/gsd-core#3997), and 1.25.0 is the
+first release that renders `review:pre` for the active workstream. It reads only `fragment.inline`, so
+the entry has no `configValues`. The fragment counts toward each lane's prompt cap: keep it short.
 
 `gsd_run loop render-hooks verify:pre --raw` returns zero `ponytail` entries, and always will under
 this design — `verify:pre`'s only legal `contribution.into` value is `"orchestrator"` (see the Point

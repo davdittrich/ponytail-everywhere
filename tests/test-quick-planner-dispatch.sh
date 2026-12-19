@@ -19,7 +19,7 @@ pass() { printf 'PASS: %s\n' "$1"; }
 
 . "$REPO_ROOT/hooks/gsd-tools.sh"
 STATUS=0; gsd_tools >/dev/null 2>&1 || STATUS=$?
-[ "$STATUS" -ne 127 ] || fail "gsd-tools 1.13.0 or later is required"
+[ "$STATUS" -ne 127 ] || fail "gsd-tools 1.25.0 or later is required"
 GSD_ENTRY="${_GSD_TOOLS_ARGS[1]:-$(command -v gsd-tools)}"
 
 GSD_ROOT="$(dirname "$(dirname "$(readlink -f "$GSD_ENTRY")")")"
@@ -33,7 +33,7 @@ QUICK_WORKFLOW="$WORKFLOWS/quick.md"
 
 [ -f "$FRAGMENT" ] || fail "planner fragment missing"
 jq -e '
-  .engines.gsd == ">=1.13.0" and
+  .engines.gsd == ">=1.25.0" and
   (.skills | index("quick-planner")) == null and
   ([.contributions[] | select(
     .point == "plan:pre" and .into == "planner" and

@@ -7,9 +7,9 @@ Lazy-ladder discipline and proportionality checks across gsd's plan/execute/veri
 `ponytail-everywhere` is a [gsd-core](https://github.com/open-gsd/gsd-core) capability — an
 installable overlay, not a fork — that injects advisory lazy-ladder discipline (YAGNI, reuse
 before writing, stdlib/native before dependencies, shortest working diff) into the planner at
-`plan:pre`, and into the verifier at `execute:post` on gsd-core 1.23.0 or later (older hosts read no
-verifier contribution). It also declares the discipline for the executor at `execute:wave:pre`, but
-gsd-core up to 1.24.0 has no executor landing site, so that fragment does not reach the executor
+`plan:pre`, into the verifier at `execute:post` (landing site since gsd-core 1.23.0), and into the
+external reviewers of `/gsd-review` and plan-review convergence at `review:pre`. It also declares the discipline for the executor at `execute:wave:pre`, but
+gsd-core up to 1.25.0 has no executor landing site, so that fragment does not reach the executor
 (open-gsd/gsd-core#7143, open; the earlier #4350 closed as superseded by #4740). It also prints the same ladder banner on
 Claude Code's `SessionStart` and on
 `gsd-planner`/`gsd-executor`/`gsd-code-reviewer`/`gsd-verifier` subagent start, so the discipline
@@ -104,7 +104,7 @@ this interception from this repository.
 ## Requirements
 
 - Bash (POSIX shell)
-- gsd-core >= 1.13.0
+- gsd-core >= 1.25.0
 
 ## Install
 
@@ -144,23 +144,24 @@ entry in its existing order.
 
 - **Plugin users** (installed via `claude plugin install` / `codex plugin add`):
   no further action — the `SessionStart` hook re-installs the capability at
-  global scope on the next session and picks up `engines.gsd` `>=1.13.0`
+  global scope on the next session and picks up `engines.gsd` `>=1.25.0`
   automatically.
 - **Direct project-scope capability installs** (`gsd-tools capability install
   ... --scope project`, outside the plugin flow): re-run
   `gsd-tools capability install /path/to/ponytail-everywhere --scope project --yes`
   to refresh the stale pre-0.7.0 consent hash and pick up the new floor.
 
-Either way, projects running gsd-core `<1.13.0` must upgrade gsd-core first.
+Either way, projects running gsd-core `<1.25.0` must upgrade gsd-core first.
 `engines.gsd` is enforced at install time: on an incompatible host, capability
 install fails outright, invalidating the consent record and deactivating
 **every** `capability.json` contribution — the planner ladder at `plan:pre`,
-the declarative checker fragment, and the execute-point
-declarations — not only Quick-mode planner delivery, until gsd-core is
+the declarative checker fragment, the reviewer fragment at `review:pre`, and the
+execute-point declarations — not only Quick-mode planner delivery, until gsd-core is
 upgraded. The `SessionStart`/`SubagentStart` ladder banners are unaffected:
 they read `ponytail.enabled`/`ponytail.level` directly from project config
 and do not depend on capability install succeeding. The capability no longer
-declares a fallback delivery path for pre-1.13.0 hosts.
+declares a fallback delivery path for pre-1.25.0 hosts. The floor is 1.25.0 because earlier hosts
+render `review:pre` without the workstream (1.24.0) or not at all.
 
 The active planner contribution applies the same scope rule in standard and Quick planning: historical context may guide discovery but cannot authorize concrete mutable targets without a current task-relevant observation. Explicit user-fixed and immutable scope stays concrete; unobserved mutable scope stays conditional and observes first; drift-prone plan-time evidence uses one concrete read-only task-local `<precondition>` immediately before mutation. Facts produced by the task and ordering already expressed by `depends_on` do not gain redundant preconditions.
 
@@ -179,7 +180,7 @@ codex plugin remove ponytail-everywhere@gsd-beads --json
 
 ## Caveats
 
-- **Lifecycle reminders remain advisory.** All three lifecycle contributions declare
+- **Lifecycle reminders remain advisory.** All lifecycle contributions declare
   `onError: skip`; only the Claude Code pre-expansion check can block, according to
   `ponytail.enforcement`.
 - **Three config keys**, read from a project's `.planning/config.json`: `ponytail.enabled`

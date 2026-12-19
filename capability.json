@@ -7,7 +7,7 @@
   "tier": "full",
   "requires": [],
   "engines": {
-    "gsd": ">=1.13.0"
+    "gsd": ">=1.25.0"
   },
   "runtimeCompat": {
     "supported": [
@@ -101,6 +101,17 @@
       "configValues": {
         "level": "ponytail.level"
       },
+      "onError": "skip"
+    },
+    {
+      "point": "review:pre",
+      "into": "reviewer",
+      "produces": [],
+      "consumes": [],
+      "fragment": {
+        "path": "fragments/reviewer-ladder.md"
+      },
+      "when": "ponytail.enabled",
       "onError": "skip"
     }
   ],

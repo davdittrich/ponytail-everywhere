@@ -14,7 +14,7 @@ pass() { printf 'PASS: %s\n' "$1"; }
 
 . "$REPO_ROOT/hooks/gsd-tools.sh"
 STATUS=0; gsd_tools >/dev/null 2>&1 || STATUS=$?
-[ "$STATUS" -ne 127 ] || fail "gsd-tools 1.13.0 or later is required"
+[ "$STATUS" -ne 127 ] || fail "gsd-tools 1.25.0 or later is required"
 
 [ -f "$FRAGMENT" ] || fail "checker proportionality fragment missing"
 
@@ -109,6 +109,47 @@ RAW="$(render_checker "$PROJECT" "$GSD_HOME_DIR")"
 [ "$(printf '%s' "$RAW" | jq '[.activeHooks[] | select(.capId == "ponytail" and .kind == "contribution" and .into == "checker")] | length')" = 0 ] \
   || fail "disabled Ponytail exposed a checker contribution"
 pass "disabled Ponytail is silent"
+
+count_reviewer() {
+  printf '%s' "$1" | jq '[.activeHooks[] | select(.capId == "ponytail" and .kind == "contribution" and .into == "reviewer")] | length'
+}
+
+# review_pre_reviewer_fragment_once: run the installed host's own review.md insertion block,
+# the one path both /gsd-review and plan-review convergence take into external reviewers.
+REVIEW_FRAGMENT="$CAPABILITY_SOURCE/fragments/reviewer-ladder.md"
+GSD_ENTRY="${_GSD_TOOLS_ARGS[1]:-$(command -v gsd-tools)}"
+REVIEW_WORKFLOW="$(dirname "$(dirname "$(readlink -f "$GSD_ENTRY")")")/workflows/review.md"
+[ -f "$REVIEW_WORKFLOW" ] || fail "no review workflow at $REVIEW_WORKFLOW"
+
+install_project reviewer true warn
+RAW="$(GSD_HOME="$GSD_HOME_DIR" gsd_tools loop render-hooks review:pre --raw --cwd "$PROJECT")"
+[ "$(count_reviewer "$RAW")" = 1 ] || fail "expected exactly one active Ponytail reviewer contribution at review:pre"
+printf '%s' "$RAW" | jq -jr '.activeHooks[] | select(.capId == "ponytail" and .into == "reviewer") | .fragment.inline' \
+  | cmp -s "$REVIEW_FRAGMENT" - || fail "rendered reviewer fragment differs from source"
+
+RUN_DIR="$SCRATCH/review-run"
+mkdir -p "$RUN_DIR"
+: > "$RUN_DIR/gsd-review-prompt.md"
+BLOCK="$(awk '/^```bash$/ { on = 1; buf = ""; next }
+  /^```$/ { if (on && index(buf, "<capability_reviewer_rules>")) printf "%s", buf; on = 0; next }
+  on { buf = buf $0 "\n" }' "$REVIEW_WORKFLOW")"
+[ -n "$BLOCK" ] || fail "review.md has no capability_reviewer_rules block"
+(
+  cd "$PROJECT"
+  unset GSD_WS
+  gsd_run() { GSD_HOME="$GSD_HOME_DIR" gsd_tools "$@" --cwd "$PROJECT"; }
+  eval "${BLOCK//\{run_dir\}/$RUN_DIR}"
+)
+PROMPT="$RUN_DIR/gsd-review-prompt.md"
+[ "$(grep -Fxc '<capability_reviewer_rules>' "$PROMPT")" = 1 ] || fail "review prompt does not carry exactly one reviewer rules block"
+while IFS= read -r line; do
+  [ "$(grep -Fxc -- "$line" "$PROMPT")" = 1 ] || fail "review prompt does not carry the fragment line exactly once: $line"
+done < "$REVIEW_FRAGMENT"
+
+install_project reviewer-off false warn
+RAW="$(GSD_HOME="$GSD_HOME_DIR" gsd_tools loop render-hooks review:pre --raw --cwd "$PROJECT")"
+[ "$(count_reviewer "$RAW")" = 0 ] || fail "disabled Ponytail exposed a reviewer contribution"
+pass "review_pre_reviewer_fragment_once: one reviewer block in the review prompt, none when disabled"
 
 RESOLVER="$SCRATCH/resolver.sh"
 SPY_LOG="$SCRATCH/spy.log"

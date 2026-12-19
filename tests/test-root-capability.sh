@@ -10,7 +10,7 @@ pass() { echo "PASS: $1"; }
 
 . "$REPO_ROOT/hooks/gsd-tools.sh"
 STATUS=0; gsd_tools >/dev/null 2>&1 || STATUS=$?
-[ "$STATUS" -ne 127 ] || fail "gsd-tools 1.13.0 or later is required"
+[ "$STATUS" -ne 127 ] || fail "gsd-tools 1.25.0 or later is required"
 
 SCRATCH="$(mktemp -d)"
 trap 'rm -rf "$SCRATCH" 2>/dev/null' EXIT
