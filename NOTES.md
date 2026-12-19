@@ -72,7 +72,10 @@ clarifies the role partition and adds no executor landing site.
 
 `engines.gsd` is `>=1.25.0`, set by the reviewer entry: `review.md` appends `into: "reviewer"`
 fragments to the one prompt file every external lane reads (open-gsd/gsd-core#3997), and 1.25.0 is the
-first release that renders `review:pre` for the active workstream.
+first release that renders `review:pre` for the workstream that `.planning/active-workstream` or
+`GSD_WORKSTREAM` names. An explicit `--ws <name>` does not reach it: the `review.md` fence that renders
+`review:pre` reads `GSD_WS`, which only an earlier fence sets (open-gsd/gsd-core#7109 forwarded it
+without parsing it there).
 
 `gsd_run loop render-hooks verify:pre --raw` returns zero `ponytail` entries, and always will under
 this design — `verify:pre`'s only legal `contribution.into` value is `"orchestrator"` (see the Point

@@ -131,13 +131,16 @@ BLOCK="$(awk '/^```bash$/ { on = 1; buf = ""; next }
   /^```$/ { if (on && index(buf, "<capability_reviewer_rules>")) printf "%s", buf; on = 0; next }
   on { buf = buf $0 "\n" }' "$REVIEW_WORKFLOW")"
 [ -n "$BLOCK" ] || fail "review.md has no capability_reviewer_rules block"
-# run_review_block [workstream]: a fresh prompt, then the host's block inside $PROJECT.
+# run_review_block [arguments]: a fresh prompt, then the host's block inside $PROJECT, in its own shell
+# with a clean environment, as a host runs a fence. Nothing presets GSD_WS.
 run_review_block() (
   : > "$PROMPT"
   cd "$PROJECT"
-  GSD_WS="${1:-}"
-  gsd_run() { GSD_HOME="$GSD_HOME_DIR" gsd_tools "$@" --cwd "$PROJECT"; }
-  eval "${BLOCK//\{run_dir\}/$RUN_DIR}"
+  gsd_tools >/dev/null 2>&1 || true  # resolve _GSD_TOOLS_ARGS here
+  local script="${BLOCK//\{run_dir\}/$RUN_DIR}"
+  env -i PATH="$PATH" HOME="$HOME" GSD_HOME="$GSD_HOME_DIR" bash -c \
+    "gsd_run() { $(printf '%q ' "${_GSD_TOOLS_ARGS[@]}")\"\$@\"; }
+${script//\$ARGUMENTS/${1:-}}"
 )
 run_review_block
 [ "$(grep -Fxc '<capability_reviewer_rules>' "$PROMPT")" = 1 ] || fail "review prompt does not carry exactly one reviewer rules block"
@@ -154,9 +157,23 @@ pass "review_pre_reviewer_fragment_once: one reviewer block in the review prompt
 
 mkdir -p "$PROJECT/.planning/workstreams/w1"
 printf '{"ponytail":{"enabled":true}}\n' > "$PROJECT/.planning/workstreams/w1/config.json"
-run_review_block w1
+printf 'w1\n' > "$PROJECT/.planning/active-workstream"
+run_review_block
 [ "$(grep -Fxc '<capability_reviewer_rules>' "$PROMPT")" = 1 ] || fail "workstream-enabled Ponytail sent no single reviewer block"
-pass "review block reads the workstream config: root disabled, w1 enabled, one block"
+pass "review block reads the active workstream: root disabled, w1 enabled, one block"
+
+# An explicit --ws never reaches this fence on 1.25.0: only an earlier fence of review.md sets GSD_WS
+# (gsd-core#7109 forwarded the token without parsing it here). Later hosts may fix it.
+rm "$PROJECT/.planning/active-workstream"
+run_review_block '3 --ws w1'
+BLOCKS="$(grep -Fxc '<capability_reviewer_rules>' "$PROMPT" || true)"
+VERSION="$(gsd_tools runtime-identity --raw | jq -r .version)"
+if [ "$VERSION" = 1.25.0 ]; then
+  [ "$BLOCKS" = 0 ] || fail "gsd-core 1.25.0 delivered an explicit --ws: update NOTES.md"
+else
+  [ "$BLOCKS" -le 1 ] || fail "explicit --ws sent $BLOCKS reviewer blocks"
+fi
+pass "explicit --ws on gsd-core $VERSION: $BLOCKS reviewer block(s)"
 
 RESOLVER="$SCRATCH/resolver.sh"
 SPY_LOG="$SCRATCH/spy.log"
