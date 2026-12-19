@@ -18,15 +18,8 @@ trap 'rm -rf "$SCRATCH"' EXIT
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 pass() { printf 'PASS: %s\n' "$1"; }
 
-. "$REPO_ROOT/hooks/gsd-tools.sh"
-STATUS=0; gsd_tools >/dev/null 2>&1 || STATUS=$?
-[ "$STATUS" -ne 127 ] || fail "gsd-tools 1.25.0 or later is required"
-GSD_ENTRY="${_GSD_TOOLS_ARGS[1]:-$(command -v gsd-tools)}"
+. "$REPO_ROOT/tests/gsd-root.sh"
 
-# `readlink -f` is GNU; this suite already assumes GNU coreutils, and CI runs ubuntu-latest.
-# Both shipped layouts put workflows next to bin/ under one gsd-core root:
-# npm `package/gsd-core/{bin,workflows}` and the Codex install `<home>/gsd-core/{bin,workflows}`.
-GSD_ROOT="$(dirname "$(dirname "$(readlink -f "$GSD_ENTRY")")")"
 WORKFLOWS="$GSD_ROOT/workflows"
 EXECUTE_WORKFLOW="$WORKFLOWS/execute-phase.md"
 PLAN_WORKFLOW="$WORKFLOWS/plan-phase.md"

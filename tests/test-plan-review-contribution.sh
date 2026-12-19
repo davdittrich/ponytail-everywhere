@@ -12,9 +12,7 @@ trap 'rm -rf "$SCRATCH"' EXIT
 fail() { printf 'FAIL: %s\n' "$1" >&2; exit 1; }
 pass() { printf 'PASS: %s\n' "$1"; }
 
-. "$REPO_ROOT/hooks/gsd-tools.sh"
-STATUS=0; gsd_tools >/dev/null 2>&1 || STATUS=$?
-[ "$STATUS" -ne 127 ] || fail "gsd-tools 1.25.0 or later is required"
+. "$REPO_ROOT/tests/gsd-root.sh"
 
 [ -f "$FRAGMENT" ] || fail "checker proportionality fragment missing"
 
@@ -117,8 +115,7 @@ count_reviewer() {
 # review_pre_reviewer_fragment_once: run the installed host's own review.md insertion block,
 # the one path both /gsd-review and plan-review convergence take into external reviewers.
 REVIEW_FRAGMENT="$CAPABILITY_SOURCE/fragments/reviewer-ladder.md"
-GSD_ENTRY="${_GSD_TOOLS_ARGS[1]:-$(command -v gsd-tools)}"
-REVIEW_WORKFLOW="$(dirname "$(dirname "$(readlink -f "$GSD_ENTRY")")")/workflows/review.md"
+REVIEW_WORKFLOW="$GSD_ROOT/workflows/review.md"
 [ -f "$REVIEW_WORKFLOW" ] || fail "no review workflow at $REVIEW_WORKFLOW"
 
 install_project reviewer true warn
