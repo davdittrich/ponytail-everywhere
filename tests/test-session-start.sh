@@ -309,7 +309,12 @@ done
 for f in planner verifier; do
   grep -Fq 'the calibration real hardware needs' "$FRAG/$f-ladder.md" || fail "case20: $f fragment missing calibration floor"
 done
-pass "case20: fragment pins every parity phrase and the planner/verifier calibration floor"
+FLOOR_ITEMS='input validation at trust boundaries, error handling that prevents data loss, security controls, accessibility basics, the calibration real hardware needs, anything explicitly requested.'
+grep -Fq "$FLOOR_ITEMS" "$FRAG/reviewer-ladder.md" || fail "case20: reviewer fragment floor list differs"
+for f in "$SCRIPT" "$FRAG"/{planner,executor,verifier}-ladder.md; do
+  grep -Fq "$FLOOR_ITEMS Moved or merged code keeps its error handling and validation." "$f" || fail "case20: ${f##*/} floors differ"
+done
+pass "case20: fragment pins every parity phrase and every copy carries the same floor list"
 
 echo "ALL PASS"
 exit 0
