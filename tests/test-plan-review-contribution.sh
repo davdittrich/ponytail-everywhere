@@ -125,19 +125,21 @@ printf '%s' "$RAW" | jq -jr '.activeHooks[] | select(.capId == "ponytail" and .i
   | cmp -s "$REVIEW_FRAGMENT" - || fail "rendered reviewer fragment differs from source"
 
 RUN_DIR="$SCRATCH/review-run"
+PROMPT="$RUN_DIR/gsd-review-prompt.md"
 mkdir -p "$RUN_DIR"
-: > "$RUN_DIR/gsd-review-prompt.md"
 BLOCK="$(awk '/^```bash$/ { on = 1; buf = ""; next }
   /^```$/ { if (on && index(buf, "<capability_reviewer_rules>")) printf "%s", buf; on = 0; next }
   on { buf = buf $0 "\n" }' "$REVIEW_WORKFLOW")"
 [ -n "$BLOCK" ] || fail "review.md has no capability_reviewer_rules block"
-(
+# run_review_block [workstream]: a fresh prompt, then the host's block inside $PROJECT.
+run_review_block() (
+  : > "$PROMPT"
   cd "$PROJECT"
-  unset GSD_WS
+  GSD_WS="${1:-}"
   gsd_run() { GSD_HOME="$GSD_HOME_DIR" gsd_tools "$@" --cwd "$PROJECT"; }
   eval "${BLOCK//\{run_dir\}/$RUN_DIR}"
 )
-PROMPT="$RUN_DIR/gsd-review-prompt.md"
+run_review_block
 [ "$(grep -Fxc '<capability_reviewer_rules>' "$PROMPT")" = 1 ] || fail "review prompt does not carry exactly one reviewer rules block"
 while IFS= read -r line; do
   [ "$(grep -Fxc -- "$line" "$PROMPT")" = 1 ] || fail "review prompt does not carry the fragment line exactly once: $line"
@@ -147,6 +149,12 @@ install_project reviewer-off false warn
 RAW="$(GSD_HOME="$GSD_HOME_DIR" gsd_tools loop render-hooks review:pre --raw --cwd "$PROJECT")"
 [ "$(count_reviewer "$RAW")" = 0 ] || fail "disabled Ponytail exposed a reviewer contribution"
 pass "review_pre_reviewer_fragment_once: one reviewer block in the review prompt, none when disabled"
+
+mkdir -p "$PROJECT/.planning/workstreams/w1"
+printf '{"ponytail":{"enabled":true}}\n' > "$PROJECT/.planning/workstreams/w1/config.json"
+run_review_block w1
+[ "$(grep -Fxc '<capability_reviewer_rules>' "$PROMPT")" = 1 ] || fail "workstream-enabled Ponytail sent no single reviewer block"
+pass "review block reads the workstream config: root disabled, w1 enabled, one block"
 
 RESOLVER="$SCRATCH/resolver.sh"
 SPY_LOG="$SCRATCH/spy.log"
