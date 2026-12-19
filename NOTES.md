@@ -75,7 +75,7 @@ fragments to the one prompt file every external lane reads (open-gsd/gsd-core#39
 first release that renders `review:pre` for the workstream that `.planning/active-workstream` or
 `GSD_WORKSTREAM` names. An explicit `--ws <name>` does not reach it: the `review.md` fence that renders
 `review:pre` reads `GSD_WS`, which only an earlier fence sets (open-gsd/gsd-core#7109 forwarded it
-without parsing it there).
+without parsing it there; open-gsd/gsd-core#7292).
 
 `gsd_run loop render-hooks verify:pre --raw` returns zero `ponytail` entries, and always will under
 this design — `verify:pre`'s only legal `contribution.into` value is `"orchestrator"` (see the Point

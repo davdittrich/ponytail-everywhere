@@ -163,7 +163,7 @@ run_review_block
 pass "review block reads the active workstream: root disabled, w1 enabled, one block"
 
 # An explicit --ws never reaches this fence on 1.25.0: only an earlier fence of review.md sets GSD_WS
-# (gsd-core#7109 forwarded the token without parsing it here). Later hosts may fix it.
+# (gsd-core#7292: the token is forwarded, never parsed here). Later hosts may fix it.
 rm "$PROJECT/.planning/active-workstream"
 run_review_block '3 --ws w1'
 BLOCKS="$(grep -Fxc '<capability_reviewer_rules>' "$PROMPT" || true)"
