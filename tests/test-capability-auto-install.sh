@@ -329,8 +329,13 @@ case42() { mk_git c42; printf x > "$PLUGIN/fragments/$(printf 'zz\nb\nunspecifie
 # `-filter` is the repository-local way out of a global rule.
 case43() { mk_git c43; printf '* -filter\n' >> "$PLUGIN/.git/info/attributes"; installed "unset filter"; }
 
+# A BASH_ENV that re-execs `bash -c` drops its positional parameters; the install must not depend on them.
+case44() { mk_env c44; unset _REEXEC
+  printf '%s\n' '[ -n "${BASH_EXECUTION_STRING:-}" ] && [ -z "${_REEXEC:-}" ] && { export _REEXEC=1; exec bash -c "$BASH_EXECUTION_STRING"; }' > "$E/bashenv"
+  export BASH_ENV="$E/bashenv"; installed "BASH_ENV re-exec"; }
+
 rc=0
-for c in "1 baseline" "2 staging failure" "3 file boundary" "4 no home" "5 GSD_HOME only" "6 hostile repo" "7 executable surface" "8 stdin" "9 git unusable" "10 unpublished HEAD" "11 no upstream ref" "12 modified file" "13 untracked file" "14 ignored file" "15 symlink" "16 assume-unchanged" "17 repo tracks no bundle" "18 partly tracked" "19 published" "20 retry once published" "21 unreadable repo" "22 showUntrackedFiles=no" "23 symlinked bundle dir" "24 mirror repaired" "25 sidecar link" "26 bytes moved" "27 timeout wrap" "28 timeout kill" "29 timeout without -k" "30 fsmonitor" "31 submodule config" "32 submodule .gitmodules" "33 repo git declines" "34 unreadable .git" "35 GIT_DIR repo" "36 SIGKILL" "37 no gsd-tools" "38 odd path" "39 missing helper" "40 clean filter" "41 check-attr fails" "42 newline path" "43 unset filter"; do
+for c in "1 baseline" "2 staging failure" "3 file boundary" "4 no home" "5 GSD_HOME only" "6 hostile repo" "7 executable surface" "8 stdin" "9 git unusable" "10 unpublished HEAD" "11 no upstream ref" "12 modified file" "13 untracked file" "14 ignored file" "15 symlink" "16 assume-unchanged" "17 repo tracks no bundle" "18 partly tracked" "19 published" "20 retry once published" "21 unreadable repo" "22 showUntrackedFiles=no" "23 symlinked bundle dir" "24 mirror repaired" "25 sidecar link" "26 bytes moved" "27 timeout wrap" "28 timeout kill" "29 timeout without -k" "30 fsmonitor" "31 submodule config" "32 submodule .gitmodules" "33 repo git declines" "34 unreadable .git" "35 GIT_DIR repo" "36 SIGKILL" "37 no gsd-tools" "38 odd path" "39 missing helper" "40 clean filter" "41 check-attr fails" "42 newline path" "43 unset filter" "44 BASH_ENV re-exec"; do
   n="${c%% *}"
   if ( "case$n" ) >"$SCRATCH/out$n" 2>&1; then pass "case $c"; else cat "$SCRATCH/out$n"; rc=1; fi
 done

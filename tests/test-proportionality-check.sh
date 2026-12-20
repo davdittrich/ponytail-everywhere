@@ -115,6 +115,14 @@ CLAUDE_RESPONSE='{"route":"quick","confidence":0.9,"reason":"bounded change"}' r
 node -e 'const v=JSON.parse(process.argv[1]); if(v.decision!=="block" || !/quick/.test(v.reason)) process.exit(1)' "$OUT" || fail "case6: valid classifier route was not enforced"
 pass "case6: ambiguity invokes Claude once and accepts valid schema"
 
+# A BASH_ENV that re-execs `bash -c` drops its positional parameters; case4's config read must not depend on them.
+unset _REEXEC
+printf '%s\n' '[ -n "${BASH_EXECUTION_STRING:-}" ] && [ -z "${_REEXEC:-}" ] && { export _REEXEC=1; exec bash -c "$BASH_EXECUTION_STRING"; }' > "$SCRATCH/bashenv"
+BASH_ENV="$SCRATCH/bashenv" TEST_ENABLED=false run_hook '{"hook_event_name":"UserPromptExpansion","command_name":"gsd-new-milestone","command_args":"review issue","prompt":"review issue","cwd":"'"$SCRATCH/project"'"}'
+[ "$STATUS" -eq 0 ] || fail "case6b: BASH_ENV re-exec exited non-zero"
+[ -z "$OUT$ERR" ] || fail "case6b: BASH_ENV re-exec lost the config read: $OUT$ERR"
+pass "case6b: config is read under a BASH_ENV re-exec"
+
 : > "$SCRATCH/gh"
 CLAUDE_RESPONSE='{"route":"milestone","confidence":0.8,"reason":"broad"}' run_hook '{"hook_event_name":"UserPromptExpansion","command_name":"gsd-new-milestone","command_args":"consider https://github.com/acme/widgets/issues/7 https://github.com/acme/widgets/pull/8 https://github.com/acme/widgets/pull/8#pullrequestreview-9 https://github.com/acme/widgets/issues/7#issuecomment-10","prompt":"consider linked context","cwd":"'"$SCRATCH/project"'"}'
 [ "$STATUS" -eq 0 ] || fail "case7: GitHub evidence request exited non-zero"

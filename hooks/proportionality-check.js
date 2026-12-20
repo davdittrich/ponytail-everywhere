@@ -22,11 +22,7 @@ function readInput() {
 
 function getConfig(cwd, key, fallback) {
   const helper = path.join(process.env.CLAUDE_PLUGIN_ROOT || path.join(__dirname, '..'), 'hooks', 'gsd-tools.sh');
-  const result = spawnSync('bash', [
-    '-c',
-    '. "$1"; gsd_tools config-get "$2" --default "$3"',
-    'ponytail-config', helper, key, fallback,
-  ], { cwd, encoding: 'utf8', timeout: 3000 });
+  const result = spawnSync('bash', [helper, 'config-get', key, '--default', fallback], { cwd, encoding: 'utf8', timeout: 3000 });
   return result.status === 0 ? result.stdout.trim().replace(/^"|"$/g, '') : fallback;
 }
 

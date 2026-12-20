@@ -228,15 +228,12 @@ for _t in timeout gtimeout; do
   break
 done
 
-# gsd_tools is a shell function from hooks/gsd-tools.sh, so the timed child is
-# `bash -c` and sources it there: nothing outside the timeout runs before the
-# install decision. A plugin copy without the helper leaves it undefined: exit
-# 127, no sidecar, retried next session. PLUGIN_ROOT, the bundle dir and flags
-# arrive as argv, never interpolated. The "${_TIMEOUT[@]+...}" form is
+# The timed child runs hooks/gsd-tools.sh as a script, not `bash -c`: a BASH_ENV
+# re-exec of `-c` drops its arguments. A plugin copy without the helper exits
+# 127: no sidecar, retried next session. The "${_TIMEOUT[@]+...}" form is
 # deliberate: a bare empty array aborts under `set -u` on bash 3.2 (macOS).
-_INSTALL_CHILD='[ -f "$1/hooks/gsd-tools.sh" ] && . "$1/hooks/gsd-tools.sh"; gsd_tools capability install "${@:2}"'
-"${_TIMEOUT[@]+"${_TIMEOUT[@]}"}" bash -c "$_INSTALL_CHILD" _ \
-  "$PLUGIN_ROOT" "$BUNDLE_DIR" --scope global "${_YES[@]+"${_YES[@]}"}" </dev/null >/dev/null 2>&1
+"${_TIMEOUT[@]+"${_TIMEOUT[@]}"}" bash "$PLUGIN_ROOT/hooks/gsd-tools.sh" capability install \
+  "$BUNDLE_DIR" --scope global "${_YES[@]+"${_YES[@]}"}" </dev/null >/dev/null 2>&1
 INSTALL_STATUS=$?
 
 # Without --yes gsd-core discloses the executable surfaces and stops. No hash
